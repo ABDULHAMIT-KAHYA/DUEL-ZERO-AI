@@ -1,14 +1,39 @@
-use std::{collections::HashMap, hash::Hash, vec};
+use std::collections::HashMap;
 pub const PAD_ID: u32 = 0;
 pub const BOS_ID: u32 = 1;
 pub const EOS_ID: u32 = 2;
 pub const UNK_ID: u32 = 3;
+#[derive(Debug, Clone)]
 pub struct Vocabulary {
     token_to_id: HashMap<String, u32>,
     id_to_token: Vec<String>,
 }
 
+impl Default for Vocabulary {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Vocabulary {
+    pub fn tokens(&self) -> &[String] {
+        &self.id_to_token
+    }
+    /// Restore IDs exactly as saved. Reject duplicates and misplaced reserved tokens.
+    pub fn from_tokens(tokens: &[String]) -> Result<Self, String> {
+        let mut out = Self::with_special_tokens();
+        if tokens.len() < 4 || tokens[..4] != out.id_to_token[..] {
+            return Err("invalid reserved vocabulary entries".into());
+        }
+        for token in &tokens[4..] {
+            if out.get_id(token).is_some() {
+                return Err(format!("duplicate vocabulary token {token:?}"));
+            }
+            out.add_token(token);
+        }
+        Ok(out)
+    }
+
     pub fn new() -> Self {
         Self {
             token_to_id: HashMap::new(),
@@ -20,7 +45,7 @@ impl Vocabulary {
             return id;
         }
 
-        let id = self.id_to_token.len() as u32;
+        let id = u32::try_from(self.id_to_token.len()).expect("vocabulary exceeds u32 IDs");
 
         self.token_to_id.insert(token.to_string(), id);
         self.id_to_token.push(token.to_string());
@@ -28,10 +53,7 @@ impl Vocabulary {
         id
     }
     pub fn get_id(&self, token: &str) -> Option<u32> {
-        if let Some(&id) = self.token_to_id.get(token) {
-            return Some(id as u32);
-        }
-        return None;
+        self.token_to_id.get(token).copied()
     }
     pub fn get_token(&self, id: u32) -> Option<&str> {
         self.id_to_token.get(id as usize).map(String::as_str)
