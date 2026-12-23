@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "card": 6351147,
+  "effects": [
+    {
+      "face": "trap",
+      "origin": "standard",
+      "damage": "excluded",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          [
+            {
+              "pay": "half_life"
+            },
+            {
+              "target": [
+                1,
+                {
+                  "choose": [
+                    "you",
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "opponent",
+                            "grave"
+                          ]
+                        },
+                        {
+                          "all": [
+                            {
+                              "is": "normal_trap"
+                            },
+                            {
+                              "not": {
+                                "named": 6351147
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "const": 1
+                    },
+                    {
+                      "const": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "prepare_copy": {
+                "activation": {
+                  "bound": 1
+                }
+              }
+            }
+          ]
+        ]
+      },
+      "condition": "always",
+      "limits": [
+        {
+          "times": [
+            1,
+            {
+              "shared": 1
+            },
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "if": [
+          {
+            "target_valid": 1
+          },
+          {
+            "scope": {
+              "do": {
+                "copy": {
+                  "activation": {
+                    "bound": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "scope": "pass"
+          }
+        ]
+      },
+      "id": 1
+    },
+    {
+      "face": "trap",
+      "origin": {
+        "in": "grave"
+      },
+      "damage": "excluded",
+      "mode": {
+        "activate": [
+          "spell_trap_effect",
+          "open",
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "all": "source"
+                  },
+                  "banish_up"
+                ]
+              }
+            },
+            {
+              "pay": "half_life"
+            },
+            {
+              "target": [
+                1,
+                {
+                  "choose": [
+                    "you",
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "you",
+                            "grave"
+                          ]
+                        },
+                        {
+                          "all": [
+                            {
+                              "is": "normal_trap"
+                            },
+                            {
+                              "not": {
+                                "named": 6351147
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "const": 1
+                    },
+                    {
+                      "const": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "prepare_copy": {
+                "activation": {
+                  "bound": 1
+                }
+              }
+            }
+          ]
+        ]
+      },
+      "condition": "always",
+      "limits": [
+        {
+          "times": [
+            1,
+            {
+              "shared": 1
+            },
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "if": [
+          {
+            "target_valid": 1
+          },
+          {
+            "scope": {
+              "do": {
+                "copy": {
+                  "activation": {
+                    "bound": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "scope": "pass"
+          }
+        ]
+      },
+      "id": 2
+    }
+  ]
+}

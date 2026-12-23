@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.idea/
+.vscode/
+
+# AI model artifacts
+/checkpoints/
+/models/
+*.safetensors
+*.pt
+*.onnx
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated Yu-Gi-Oh! card data
+/src/duel_data/card_data_json/

@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "card": 28566710,
+  "effects": [
+    {
+      "face": "trap",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "is_turn": "opponent"
+          },
+          {
+            "compare": [
+              {
+                "life": "you"
+              },
+              "le",
+              {
+                "const": 100
+              }
+            ]
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "join": [
+          "then",
+          {
+            "select": [
+              1,
+              {
+                "choose": [
+                  "you",
+                  {
+                    "zone": [
+                      "you",
+                      "monster"
+                    ]
+                  },
+                  {
+                    "const": 1
+                  },
+                  {
+                    "const": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "join": [
+              "then",
+              {
+                "do": {
+                  "move": [
+                    {
+                      "all": {
+                        "except": [
+                          {
+                            "union": [
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "field"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "field"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "hand"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "hand"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "bound": 1
+                          }
+                        ]
+                      }
+                    },
+                    "send_grave"
+                  ]
+                }
+              },
+              {
+                "join": [
+                  "then",
+                  {
+                    "record": [
+                      2,
+                      {
+                        "summon": [
+                          {
+                            "choose": [
+                              "opponent",
+                              {
+                                "filter": [
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "deck"
+                                    ]
+                                  },
+                                  {
+                                    "is": "monster"
+                                  }
+                                ]
+                              },
+                              {
+                                "const": 1
+                              },
+                              {
+                                "const": 1
+                              }
+                            ]
+                          },
+                          "opponent",
+                          "special",
+                          "attack"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "join": [
+                      "also",
+                      {
+                        "join": [
+                          "also",
+                          {
+                            "do": {
+                              "apply": [
+                                {
+                                  "no_damage_for_battle": [
+                                    {
+                                      "bound": 2
+                                    },
+                                    {
+                                      "bound": 1
+                                    }
+                                  ]
+                                },
+                                {
+                                  "until": "this_turn_end"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "do": {
+                              "battle": [
+                                {
+                                  "bound": 2
+                                },
+                                {
+                                  "bound": 1
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "schedule": [
+                          {
+                            "phase": [
+                              "opponent",
+                              "end",
+                              "during",
+                              1
+                            ]
+                          },
+                          {
+                            "scope": {
+                              "if": [
+                                {
+                                  "all": [
+                                    {
+                                      "compare": [
+                                        {
+                                          "count": {
+                                            "union": [
+                                              {
+                                                "zone": [
+                                                  "you",
+                                                  "monster"
+                                                ]
+                                              },
+                                              {
+                                                "zone": [
+                                                  "opponent",
+                                                  "monster"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "eq",
+                                        {
+                                          "const": 1
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "exists": {
+                                        "filter": [
+                                          {
+                                            "bound": 1
+                                          },
+                                          {
+                                            "in": {
+                                              "union": [
+                                                {
+                                                  "zone": [
+                                                    "you",
+                                                    "monster"
+                                                  ]
+                                                },
+                                                {
+                                                  "zone": [
+                                                    "opponent",
+                                                    "monster"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "scope": {
+                                    "do": {
+                                      "win": "you"
+                                    }
+                                  }
+                                },
+                                {
+                                  "scope": {
+                                    "if": [
+                                      {
+                                        "all": [
+                                          {
+                                            "compare": [
+                                              {
+                                                "count": {
+                                                  "union": [
+                                                    {
+                                                      "zone": [
+                                                        "you",
+                                                        "monster"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "zone": [
+                                                        "opponent",
+                                                        "monster"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "eq",
+                                              {
+                                                "const": 1
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "exists": {
+                                              "filter": [
+                                                {
+                                                  "bound": 2
+                                                },
+                                                {
+                                                  "in": {
+                                                    "union": [
+                                                      {
+                                                        "zone": [
+                                                          "you",
+                                                          "monster"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "zone": [
+                                                          "opponent",
+                                                          "monster"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "scope": {
+                                          "do": {
+                                            "win": "opponent"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "scope": {
+                                          "do": "draw_duel"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}

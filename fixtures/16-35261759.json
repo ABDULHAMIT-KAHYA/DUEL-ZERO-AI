@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "card": 35261759,
+  "effects": [
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "all": {
+                      "top": [
+                        "you",
+                        {
+                          "const": 10
+                        }
+                      ]
+                    }
+                  },
+                  "banish_down"
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": {
+        "compare": [
+          {
+            "count": {
+              "zone": [
+                "you",
+                "deck"
+              ]
+            }
+          },
+          "ge",
+          {
+            "const": 12
+          }
+        ]
+      },
+      "limits": [
+        {
+          "times": [
+            1,
+            "name_effect",
+            "turn",
+            "activation"
+          ]
+        }
+      ],
+      "body": {
+        "do": {
+          "draw": [
+            "you",
+            {
+              "const": 2
+            }
+          ]
+        }
+      },
+      "id": 1
+    }
+  ]
+}

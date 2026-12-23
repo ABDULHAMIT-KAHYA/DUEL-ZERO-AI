@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "card": 92182447,
+  "effects": [
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "card",
+          {
+            "at": {
+              "phase": [
+                "you",
+                "battle",
+                "end",
+                1
+              ]
+            }
+          },
+          "optional",
+          "neither",
+          []
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "compare": [
+              "chain_size",
+              "eq",
+              {
+                "const": 0
+              }
+            ]
+          },
+          {
+            "exists": {
+              "zone": [
+                "you",
+                "monster"
+              ]
+            }
+          },
+          {
+            "not": {
+              "exists": {
+                "filter": [
+                  {
+                    "zone": [
+                      "you",
+                      "monster"
+                    ]
+                  },
+                  {
+                    "not": {
+                      "all": [
+                        {
+                          "is": "face_up"
+                        },
+                        {
+                          "archetype": 4
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "move": [
+                {
+                  "all": "source"
+                },
+                "send_grave"
+              ]
+            }
+          },
+          {
+            "schedule": [
+              "after_resolution",
+              {
+                "scope": {
+                  "join": [
+                    "then",
+                    {
+                      "do": {
+                        "skip_to": {
+                          "phase": [
+                            "you",
+                            "battle",
+                            "start",
+                            1
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "do": {
+                        "apply": [
+                          {
+                            "forbid": [
+                              "you",
+                              "activate_card",
+                              {
+                                "filter": [
+                                  {
+                                    "union": [
+                                      {
+                                        "zone": [
+                                          "you",
+                                          "hand"
+                                        ]
+                                      },
+                                      {
+                                        "zone": [
+                                          "you",
+                                          "backrow"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "named": 92182447
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "until": "this_turn_end"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}

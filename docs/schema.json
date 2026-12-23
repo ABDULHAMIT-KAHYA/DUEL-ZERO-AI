@@ -1,0 +1,3557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tree",
+  "description": "A definition keyed by a catalogue ID, independent of individual copies in play.",
+  "type": "object",
+  "properties": {
+    "card": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Effect"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint16",
+      "const": 1,
+      "maximum": 65535,
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "card",
+    "effects"
+  ],
+  "$defs": {
+    "Accounting": {
+      "type": "string",
+      "enum": [
+        "use",
+        "activation",
+        "application"
+      ]
+    },
+    "Action": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draw_duel"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "move": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Pick"
+                },
+                {
+                  "$ref": "#/$defs/Move"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "move"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "draw": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "draw"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "damage": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "damage"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "recover": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "recover"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "counter": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Direction"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "counter"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "modify": {
+              "type": "array",
+              "maxItems": 5,
+              "minItems": 5,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Stat"
+                },
+                {
+                  "$ref": "#/$defs/Change"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                },
+                {
+                  "$ref": "#/$defs/Duration"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "modify"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apply": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Policy"
+                },
+                {
+                  "$ref": "#/$defs/Duration"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "apply"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "negate": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/EventRef"
+                },
+                {
+                  "$ref": "#/$defs/Negation"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "negate"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "retarget": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/EventRef"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "retarget"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "copy": {
+              "$ref": "#/$defs/EffectRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "copy"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "equip": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "equip"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "attach": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "attach"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detach": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "detach"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "control": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Duration"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "control"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "transfer_ownership": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "transfer_ownership"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reveal": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reveal"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shuffle": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Zone"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "shuffle"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Position"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "position"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "flip_up": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "flip_up"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "summon": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Pick"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Method"
+                },
+                {
+                  "$ref": "#/$defs/Position"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "summon"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "material_summon": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Pick"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Method"
+                },
+                {
+                  "$ref": "#/$defs/Recipe"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "material_summon"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "array",
+              "maxItems": 7,
+              "minItems": 7,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Race"
+                },
+                {
+                  "$ref": "#/$defs/Attribute"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint8",
+                  "maximum": 255,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "token"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "battle": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "battle"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "skip_to": {
+              "$ref": "#/$defs/Moment"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "skip_to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "skip_phase": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Phase"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "skip_phase"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "extra_turn": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "extra_turn"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "win": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "win"
+          ]
+        }
+      ]
+    },
+    "Attribute": {
+      "type": "string",
+      "enum": [
+        "dark",
+        "light",
+        "earth",
+        "water",
+        "fire",
+        "wind",
+        "divine"
+      ]
+    },
+    "Block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "$ref": "#/$defs/Step"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "scope"
+          ]
+        }
+      ]
+    },
+    "Capability": {
+      "type": "string",
+      "enum": [
+        "add_from_deck",
+        "summon_from_deck",
+        "send_from_deck",
+        "destroy_on_field"
+      ]
+    },
+    "Cards": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "universe",
+            "source"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bound": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "bound"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "$ref": "#/$defs/EventRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "subject"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cause": {
+              "$ref": "#/$defs/EventRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cause"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "related": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Relation"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "related"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "zone": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Zone"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "zone"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "filter": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Filter"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "filter"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "union": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Cards"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "union"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "except": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "except"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "top"
+          ]
+        }
+      ]
+    },
+    "Change": {
+      "type": "string",
+      "enum": [
+        "add",
+        "set",
+        "multiply"
+      ]
+    },
+    "Choice": {
+      "type": "string",
+      "enum": [
+        "optional",
+        "mandatory"
+      ]
+    },
+    "Cmp": {
+      "type": "string",
+      "enum": [
+        "eq",
+        "ne",
+        "lt",
+        "le",
+        "gt",
+        "ge"
+      ]
+    },
+    "Cost": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "half_life"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "life": {
+              "$ref": "#/$defs/Num"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "life"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "move": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Pick"
+                },
+                {
+                  "$ref": "#/$defs/Move"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "move"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detach": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "detach"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "remove": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "remove"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reveal": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reveal"
+          ]
+        }
+      ]
+    },
+    "DamageWindow": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "allowed",
+        "excluded"
+      ]
+    },
+    "Direction": {
+      "type": "string",
+      "enum": [
+        "add",
+        "remove"
+      ]
+    },
+    "Duration": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "while_active",
+            "duel",
+            "while_face_up"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "until": {
+              "$ref": "#/$defs/Moment"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "until"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "while": {
+              "$ref": "#/$defs/Pred"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "while"
+          ]
+        }
+      ]
+    },
+    "Effect": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/Step"
+        },
+        "condition": {
+          "$ref": "#/$defs/Pred"
+        },
+        "damage": {
+          "$ref": "#/$defs/DamageWindow"
+        },
+        "face": {
+          "$ref": "#/$defs/Face"
+        },
+        "id": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Limit"
+          }
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "face",
+        "origin",
+        "damage",
+        "condition",
+        "mode",
+        "limits",
+        "body"
+      ]
+    },
+    "EffectRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "activation": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "activation"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "local": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "local"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at_event": {
+              "$ref": "#/$defs/EventRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at_event"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "indexed": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "indexed"
+          ]
+        }
+      ]
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "would_summon",
+            "activated",
+            "card_activated",
+            "attack",
+            "attack_targeted",
+            "battled",
+            "battle_damage",
+            "destroyed",
+            "destroyed_in_battle",
+            "would_destroy",
+            "would_destroy_in_battle",
+            "would_destroy_by_effect",
+            "discarded",
+            "added_from_deck",
+            "resolved"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "summoned": {
+              "$ref": "#/$defs/Method"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "summoned"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "moved": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Zone"
+                },
+                {
+                  "$ref": "#/$defs/Zone"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "moved"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any_of": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Event"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "any_of"
+          ]
+        }
+      ]
+    },
+    "EventRef": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "current",
+            "previous"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "chain_link": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "chain_link"
+          ]
+        }
+      ]
+    },
+    "Face": {
+      "type": "string",
+      "enum": [
+        "monster",
+        "spell",
+        "trap",
+        "pendulum"
+      ]
+    },
+    "Filter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "is": {
+              "$ref": "#/$defs/Tag"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "is"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "was": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Snapshot"
+                },
+                {
+                  "$ref": "#/$defs/Tag"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "was"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "named": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "named"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "archetype": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "archetype"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "owner"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "controller": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "controller"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "can_hold": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "can_hold"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "previously_in": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Zone"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "previously_in"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "attribute_paid": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Period"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "attribute_paid"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "with_counter": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "with_counter"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "same_original_name": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "same_original_name"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "in": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "in"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "stat": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Snapshot"
+                },
+                {
+                  "$ref": "#/$defs/Stat"
+                },
+                {
+                  "$ref": "#/$defs/Cmp"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "stat"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lowest": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Stat"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "lowest"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Filter"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Filter"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ]
+        }
+      ]
+    },
+    "Join": {
+      "type": "string",
+      "enum": [
+        "then",
+        "and",
+        "also",
+        "and_if",
+        "sequential"
+      ]
+    },
+    "Key": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "instance",
+            "name_effect"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shared": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "shared"
+          ]
+        }
+      ]
+    },
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "card",
+        "ignition",
+        "trigger",
+        "quick",
+        "spell_trap_effect"
+      ]
+    },
+    "Limit": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "times": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Key"
+                },
+                {
+                  "$ref": "#/$defs/Period"
+                },
+                {
+                  "$ref": "#/$defs/Accounting"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "times"
+          ]
+        }
+      ]
+    },
+    "Material": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "take": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/UseAs"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "take"
+          ]
+        }
+      ]
+    },
+    "Method": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "tribute",
+        "special",
+        "fusion",
+        "ritual",
+        "synchro",
+        "xyz",
+        "pendulum",
+        "link",
+        "flip"
+      ]
+    },
+    "Mode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "continuous",
+            "rule"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "activate": {
+              "type": "array",
+              "maxItems": 5,
+              "minItems": 5,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Kind"
+                },
+                {
+                  "$ref": "#/$defs/Window"
+                },
+                {
+                  "$ref": "#/$defs/Choice"
+                },
+                {
+                  "$ref": "#/$defs/Response"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Setup"
+                  }
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "activate"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apply_on": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "apply_on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Event"
+                },
+                {
+                  "$ref": "#/$defs/Choice"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "replace"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "procedure": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Method"
+                },
+                {
+                  "$ref": "#/$defs/Recipe"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "procedure"
+          ]
+        }
+      ]
+    },
+    "Moment": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "this_turn_end",
+            "next_turn_end",
+            "after_resolution",
+            "chain_end"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Phase"
+                },
+                {
+                  "$ref": "#/$defs/Point"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "phase"
+          ]
+        }
+      ]
+    },
+    "Move": {
+      "type": "string",
+      "enum": [
+        "destroy",
+        "discard",
+        "tribute",
+        "send_grave",
+        "banish_up",
+        "banish_down",
+        "return_hand",
+        "shuffle_deck",
+        "top_deck",
+        "set",
+        "to_extra"
+      ]
+    },
+    "Negation": {
+      "type": "string",
+      "enum": [
+        "activation",
+        "effect",
+        "attack",
+        "summon"
+      ]
+    },
+    "Num": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "chain_size"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "const": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "const"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bound": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "bound"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "life": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "life"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sum": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Snapshot"
+                },
+                {
+                  "$ref": "#/$defs/Stat"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "sum"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "counters": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "counters"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "counter_at": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Snapshot"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "counter_at"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "math": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Op"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "math"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event_amount": {
+              "$ref": "#/$defs/EventRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "event_amount"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "history": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Period"
+                },
+                {
+                  "$ref": "#/$defs/Event"
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "history"
+          ]
+        }
+      ]
+    },
+    "Op": {
+      "type": "string",
+      "enum": [
+        "add",
+        "sub",
+        "mul",
+        "floor_div",
+        "min",
+        "max"
+      ]
+    },
+    "Origin": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "standard",
+            "anywhere"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "in": {
+              "$ref": "#/$defs/Zone"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "in"
+          ]
+        }
+      ]
+    },
+    "Period": {
+      "type": "string",
+      "enum": [
+        "chain",
+        "turn",
+        "duel",
+        "face_up"
+      ]
+    },
+    "Phase": {
+      "type": "string",
+      "enum": [
+        "draw",
+        "standby",
+        "main1",
+        "battle",
+        "main2",
+        "end"
+      ]
+    },
+    "Pick": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "choose": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "choose"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "random": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "random"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "maximum": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "maximum"
+          ]
+        }
+      ]
+    },
+    "Player": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "you",
+            "opponent",
+            "turn",
+            "event_actor"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "owner"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "controller": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "controller"
+          ]
+        }
+      ]
+    },
+    "Point": {
+      "type": "string",
+      "enum": [
+        "start",
+        "during",
+        "end",
+        "damage_start",
+        "calculation",
+        "after_calculation",
+        "damage_end"
+      ]
+    },
+    "Policy": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "no_battle_damage",
+            "allow_hand_activation",
+            "remain_on_field"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "negate_in_column": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Filter"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "negate_in_column"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "forbid": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Prohibition"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "forbid"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "negate": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "negate"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "negate_activated": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "negate_activated"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "immune": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "immune"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "protect": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Prohibition"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "protect"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "no_damage_for_battle": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "$ref": "#/$defs/Cards"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "no_damage_for_battle"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "extra_normal": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "extra_normal"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "only_summon_by": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Cards"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/EffectRef"
+                  }
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "only_summon_by"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "only_procedure": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "only_procedure"
+          ]
+        }
+      ]
+    },
+    "Position": {
+      "type": "string",
+      "enum": [
+        "attack",
+        "defense",
+        "set_defense",
+        "any_face_up"
+      ]
+    },
+    "Pred": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "by_effect",
+            "in_damage_step",
+            "always"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "recipient": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "recipient"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "history_match": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Period"
+                },
+                {
+                  "$ref": "#/$defs/Event"
+                },
+                {
+                  "$ref": "#/$defs/Filter"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "history_match"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "applied": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Period"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "applied"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "in_event": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "in_event"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "caused_by": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "caused_by"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Pred"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Pred"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Pred"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "compare": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Num"
+                },
+                {
+                  "$ref": "#/$defs/Cmp"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "compare"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "exists": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "exists"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "is_turn": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "is_turn"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "during": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Phase"
+                },
+                {
+                  "$ref": "#/$defs/Point"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "during"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event_is": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "event_is"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Player"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "actor"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "includes": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/EffectRef"
+                },
+                {
+                  "$ref": "#/$defs/Capability"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "includes"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "used_procedure": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "used_procedure"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target_valid": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "target_valid"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "summoned_by": {
+              "$ref": "#/$defs/EffectRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "summoned_by"
+          ]
+        }
+      ]
+    },
+    "Prohibition": {
+      "type": "string",
+      "enum": [
+        "activate",
+        "activate_card",
+        "activate_effect",
+        "target",
+        "attack_target",
+        "attack",
+        "destroy",
+        "destroy_by_effect",
+        "special_summon",
+        "normal_or_set",
+        "add_from_deck",
+        "respond",
+        "change_position"
+      ]
+    },
+    "Race": {
+      "type": "string",
+      "enum": [
+        "aqua",
+        "beast",
+        "beast_warrior",
+        "creator_god",
+        "cyberse",
+        "dinosaur",
+        "divine_beast",
+        "dragon",
+        "fairy",
+        "fiend",
+        "fish",
+        "illusion",
+        "insect",
+        "machine",
+        "plant",
+        "psychic",
+        "pyro",
+        "reptile",
+        "rock",
+        "sea_serpent",
+        "spellcaster",
+        "thunder",
+        "warrior",
+        "winged_beast",
+        "wyrm",
+        "zombie"
+      ]
+    },
+    "Recipe": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Material"
+                  }
+                },
+                {
+                  "$ref": "#/$defs/Total"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "groups"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "printed": {
+              "$ref": "#/$defs/Cards"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "printed"
+          ]
+        }
+      ]
+    },
+    "Relation": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "equipped",
+            "materials",
+            "used_materials",
+            "linked",
+            "same_column"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "equipped_by": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "equipped_by"
+          ]
+        }
+      ]
+    },
+    "Response": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "no_opponent",
+        "neither"
+      ]
+    },
+    "Setup": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pay": {
+              "$ref": "#/$defs/Cost"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "pay"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Pick"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "select": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Pick"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "select"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "prepare_copy": {
+              "$ref": "#/$defs/EffectRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "prepare_copy"
+          ]
+        }
+      ]
+    },
+    "Snapshot": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "current",
+            "original",
+            "last_known",
+            "at_activation"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "before": {
+              "$ref": "#/$defs/EventRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "before"
+          ]
+        }
+      ]
+    },
+    "Stat": {
+      "type": "string",
+      "enum": [
+        "atk",
+        "def",
+        "level",
+        "rank",
+        "link",
+        "left_scale",
+        "right_scale"
+      ]
+    },
+    "Step": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "pass"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "do"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "record": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Action"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "record"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "select": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Pick"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "select"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "let": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "let"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "roll": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "roll"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coin": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coin"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "declare_except": {
+              "type": "array",
+              "maxItems": 5,
+              "minItems": 5,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                {
+                  "$ref": "#/$defs/Num"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "declare_except"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "declare": {
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "declare"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "join": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Join"
+                },
+                {
+                  "$ref": "#/$defs/Step"
+                },
+                {
+                  "$ref": "#/$defs/Step"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "join"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "if": {
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Pred"
+                },
+                {
+                  "$ref": "#/$defs/Block"
+                },
+                {
+                  "$ref": "#/$defs/Block"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "if"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "choose": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Block"
+                  }
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "choose"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schedule": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Moment"
+                },
+                {
+                  "$ref": "#/$defs/Block"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "schedule"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "require": {
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Player"
+                },
+                {
+                  "$ref": "#/$defs/Block"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "require"
+          ]
+        }
+      ]
+    },
+    "Tag": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "monster",
+            "spell",
+            "trap",
+            "normal_trap",
+            "normal_spell",
+            "effect",
+            "tuner",
+            "token",
+            "face_up",
+            "face_down",
+            "attack",
+            "defense",
+            "special_summoned",
+            "set_before_activation",
+            "negated"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "$ref": "#/$defs/Method"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "race": {
+              "$ref": "#/$defs/Race"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "race"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "attribute": {
+              "$ref": "#/$defs/Attribute"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "attribute"
+          ]
+        }
+      ]
+    },
+    "Total": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none",
+            "target_level"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "level": {
+              "$ref": "#/$defs/Num"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "level"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at_least_level": {
+              "$ref": "#/$defs/Num"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at_least_level"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "link": {
+              "$ref": "#/$defs/Num"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "link"
+          ]
+        }
+      ]
+    },
+    "UseAs": {
+      "type": "string",
+      "enum": [
+        "tribute",
+        "banish",
+        "send",
+        "overlay",
+        "overlay_stack",
+        "return_deck"
+      ]
+    },
+    "Window": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "open"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "if"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "when"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "chain": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "chain"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "response_to": {
+              "$ref": "#/$defs/Event"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "response_to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/Moment"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at"
+          ]
+        }
+      ]
+    },
+    "Zone": {
+      "type": "string",
+      "enum": [
+        "deck",
+        "hand",
+        "extra",
+        "field",
+        "monster",
+        "backrow",
+        "pendulum",
+        "field_spell",
+        "grave",
+        "banished",
+        "material"
+      ]
+    }
+  }
+}

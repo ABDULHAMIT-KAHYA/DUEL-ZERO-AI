@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "card": 8062132,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "modify": [
+            "source",
+            "atk",
+            "add",
+            {
+              "math": [
+                "mul",
+                {
+                  "count": {
+                    "filter": [
+                      {
+                        "zone": [
+                          "you",
+                          "grave"
+                        ]
+                      },
+                      {
+                        "is": {
+                          "race": "reptile"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": 500
+                }
+              ]
+            },
+            "while_active"
+          ]
+        }
+      },
+      "id": 1
+    },
+    {
+      "face": "monster",
+      "origin": {
+        "in": "grave"
+      },
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "trigger",
+          {
+            "when": "destroyed_in_battle"
+          },
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "choose": [
+                      "you",
+                      {
+                        "except": [
+                          {
+                            "filter": [
+                              {
+                                "zone": [
+                                  "you",
+                                  "grave"
+                                ]
+                              },
+                              {
+                                "is": {
+                                  "race": "reptile"
+                                }
+                              }
+                            ]
+                          },
+                          "source"
+                        ]
+                      },
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 1
+                      }
+                    ]
+                  },
+                  "banish_up"
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": {
+        "in_event": "source"
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "summon": [
+            {
+              "all": "source"
+            },
+            "you",
+            "special",
+            "any_face_up"
+          ]
+        }
+      },
+      "id": 2
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "allowed",
+      "mode": {
+        "activate": [
+          "trigger",
+          {
+            "when": "battle_damage"
+          },
+          "mandatory",
+          "normal",
+          []
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "caused_by": "source"
+          },
+          {
+            "recipient": "opponent"
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "counter": [
+            "source",
+            2,
+            "add",
+            {
+              "const": 1
+            }
+          ]
+        }
+      },
+      "id": 3
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "rule",
+      "condition": {
+        "compare": [
+          {
+            "counters": [
+              "source",
+              2
+            ]
+          },
+          "ge",
+          {
+            "const": 3
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "win": "you"
+        }
+      },
+      "id": 4
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "apply": [
+                {
+                  "immune": [
+                    "source",
+                    {
+                      "except": [
+                        {
+                          "filter": [
+                            "universe",
+                            {
+                              "any": [
+                                {
+                                  "is": "spell"
+                                },
+                                {
+                                  "is": "trap"
+                                },
+                                {
+                                  "is": "effect"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "source"
+                      ]
+                    }
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          },
+          {
+            "do": {
+              "apply": [
+                {
+                  "protect": [
+                    "source",
+                    "target",
+                    {
+                      "except": [
+                        {
+                          "filter": [
+                            "universe",
+                            {
+                              "any": [
+                                {
+                                  "is": "spell"
+                                },
+                                {
+                                  "is": "trap"
+                                },
+                                {
+                                  "is": "effect"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "source"
+                      ]
+                    }
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          }
+        ]
+      },
+      "id": 5
+    },
+    {
+      "face": "monster",
+      "origin": "anywhere",
+      "damage": "standard",
+      "mode": "rule",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "apply": [
+                {
+                  "only_summon_by": [
+                    "source",
+                    [
+                      {
+                        "activation": {
+                          "filter": [
+                            "universe",
+                            {
+                              "named": 16067089
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "local": 2
+                      }
+                    ]
+                  ]
+                },
+                "duel"
+              ]
+            }
+          },
+          {
+            "do": {
+              "apply": [
+                {
+                  "forbid": [
+                    "you",
+                    "normal_or_set",
+                    "source"
+                  ]
+                },
+                "duel"
+              ]
+            }
+          }
+        ]
+      },
+      "id": 6
+    }
+  ]
+}

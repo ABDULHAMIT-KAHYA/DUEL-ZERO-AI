@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "card": 44508094,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "extra"
+      },
+      "damage": "standard",
+      "mode": {
+        "procedure": [
+          "synchro",
+          {
+            "groups": [
+              [
+                {
+                  "take": [
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "you",
+                            "monster"
+                          ]
+                        },
+                        {
+                          "is": "tuner"
+                        }
+                      ]
+                    },
+                    1,
+                    1,
+                    "send"
+                  ]
+                },
+                {
+                  "take": [
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "you",
+                            "monster"
+                          ]
+                        },
+                        {
+                          "not": {
+                            "is": "tuner"
+                          }
+                        }
+                      ]
+                    },
+                    1,
+                    99,
+                    "send"
+                  ]
+                }
+              ],
+              {
+                "level": {
+                  "const": 8
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": "pass",
+      "id": 1
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "allowed",
+      "mode": {
+        "activate": [
+          "quick",
+          {
+            "chain": "activated"
+          },
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "all": "source"
+                  },
+                  "tribute"
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": {
+        "includes": [
+          {
+            "at_event": "current"
+          },
+          "destroy_on_field"
+        ]
+      },
+      "limits": [],
+      "body": {
+        "join": [
+          "and_if",
+          {
+            "do": {
+              "negate": [
+                "current",
+                "activation"
+              ]
+            }
+          },
+          {
+            "do": {
+              "move": [
+                {
+                  "all": {
+                    "cause": "current"
+                  }
+                },
+                "destroy"
+              ]
+            }
+          }
+        ]
+      },
+      "id": 2
+    },
+    {
+      "face": "monster",
+      "origin": {
+        "in": "grave"
+      },
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "trigger",
+          {
+            "at": {
+              "phase": [
+                "turn",
+                "end",
+                "during",
+                1
+              ]
+            }
+          },
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": {
+        "applied": [
+          2,
+          "turn"
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "summon": [
+            {
+              "all": "source"
+            },
+            "you",
+            "special",
+            "any_face_up"
+          ]
+        }
+      },
+      "id": 3
+    }
+  ]
+}

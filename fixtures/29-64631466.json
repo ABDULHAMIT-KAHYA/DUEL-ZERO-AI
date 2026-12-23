@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "card": 64631466,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "ignition",
+          "open",
+          "optional",
+          "normal",
+          [
+            {
+              "target": [
+                1,
+                {
+                  "choose": [
+                    "you",
+                    {
+                      "zone": [
+                        "opponent",
+                        "monster"
+                      ]
+                    },
+                    {
+                      "const": 1
+                    },
+                    {
+                      "const": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      "condition": "always",
+      "limits": [
+        {
+          "times": [
+            1,
+            "instance",
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "do": {
+          "equip": [
+            {
+              "bound": 1
+            },
+            "source",
+            1
+          ]
+        }
+      },
+      "id": 1
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "modify": [
+                "source",
+                "atk",
+                "set",
+                {
+                  "sum": [
+                    {
+                      "filter": [
+                        {
+                          "related": [
+                            "source",
+                            {
+                              "equipped_by": 1
+                            }
+                          ]
+                        },
+                        {
+                          "is": "face_up"
+                        }
+                      ]
+                    },
+                    "current",
+                    "atk"
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          },
+          {
+            "do": {
+              "modify": [
+                "source",
+                "def",
+                "set",
+                {
+                  "sum": [
+                    {
+                      "filter": [
+                        {
+                          "related": [
+                            "source",
+                            {
+                              "equipped_by": 1
+                            }
+                          ]
+                        },
+                        {
+                          "is": "face_up"
+                        }
+                      ]
+                    },
+                    "current",
+                    "def"
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          }
+        ]
+      },
+      "id": 2
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "replace": [
+          "would_destroy_in_battle",
+          "mandatory"
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "in_event": "source"
+          },
+          {
+            "exists": {
+              "related": [
+                "source",
+                {
+                  "equipped_by": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "move": [
+            {
+              "all": {
+                "related": [
+                  "source",
+                  {
+                    "equipped_by": 1
+                  }
+                ]
+              }
+            },
+            "destroy"
+          ]
+        }
+      },
+      "id": 3
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "apply_on": "battle_damage"
+      },
+      "condition": {
+        "all": [
+          {
+            "exists": {
+              "related": [
+                "source",
+                {
+                  "equipped_by": 1
+                }
+              ]
+            }
+          },
+          {
+            "recipient": "you"
+          },
+          {
+            "in_event": "source"
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "damage": [
+            "opponent",
+            {
+              "event_amount": "current"
+            }
+          ]
+        }
+      },
+      "id": 4
+    }
+  ]
+}

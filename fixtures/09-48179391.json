@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "card": 48179391,
+  "effects": [
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": "always",
+      "limits": [
+        {
+          "times": [
+            1,
+            "name_effect",
+            "duel",
+            "activation"
+          ]
+        }
+      ],
+      "body": {
+        "do": {
+          "move": [
+            {
+              "all": {
+                "filter": [
+                  {
+                    "zone": [
+                      "you",
+                      "monster"
+                    ]
+                  },
+                  {
+                    "is": "special_summoned"
+                  }
+                ]
+              }
+            },
+            "destroy"
+          ]
+        }
+      },
+      "id": 1
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "modify": [
+            {
+              "zone": [
+                "you",
+                "monster"
+              ]
+            },
+            "atk",
+            "add",
+            {
+              "const": 500
+            },
+            "while_active"
+          ]
+        }
+      },
+      "id": 2
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": {
+        "compare": [
+          {
+            "count": {
+              "filter": [
+                {
+                  "zone": [
+                    "you",
+                    "monster"
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "is": "face_up"
+                    },
+                    {
+                      "is": "attack"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "ge",
+          {
+            "const": 2
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "apply": [
+            {
+              "forbid": [
+                "opponent",
+                "attack_target",
+                {
+                  "filter": [
+                    {
+                      "zone": [
+                        "you",
+                        "monster"
+                      ]
+                    },
+                    {
+                      "lowest": [
+                        "atk",
+                        {
+                          "zone": [
+                            "you",
+                            "monster"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "while_active"
+          ]
+        }
+      },
+      "id": 3
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "apply": [
+            {
+              "forbid": [
+                "you",
+                "special_summon",
+                {
+                  "zone": [
+                    "you",
+                    "extra"
+                  ]
+                }
+              ]
+            },
+            "while_active"
+          ]
+        }
+      },
+      "id": 4
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "replace": [
+          "would_destroy_by_effect",
+          "mandatory"
+        ]
+      },
+      "condition": {
+        "in_event": "source"
+      },
+      "limits": [
+        {
+          "times": [
+            1,
+            "instance",
+            "turn",
+            "application"
+          ]
+        }
+      ],
+      "body": "pass",
+      "id": 5
+    }
+  ]
+}

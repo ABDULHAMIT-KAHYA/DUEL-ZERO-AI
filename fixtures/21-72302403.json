@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "card": 72302403,
+  "effects": [
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "if": [
+              {
+                "exists": {
+                  "filter": [
+                    {
+                      "zone": [
+                        "opponent",
+                        "monster"
+                      ]
+                    },
+                    {
+                      "is": "face_down"
+                    }
+                  ]
+                }
+              },
+              {
+                "scope": {
+                  "do": {
+                    "flip_up": {
+                      "zone": [
+                        "opponent",
+                        "monster"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "scope": "pass"
+              }
+            ]
+          },
+          {
+            "schedule": [
+              {
+                "phase": [
+                  "opponent",
+                  "end",
+                  "during",
+                  3
+                ]
+              },
+              {
+                "scope": {
+                  "do": {
+                    "move": [
+                      {
+                        "all": "source"
+                      },
+                      "destroy"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": 1
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "apply": [
+            {
+              "forbid": [
+                "opponent",
+                "attack",
+                {
+                  "zone": [
+                    "opponent",
+                    "monster"
+                  ]
+                }
+              ]
+            },
+            "while_active"
+          ]
+        }
+      },
+      "id": 2
+    },
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "rule",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "apply": [
+            "remain_on_field",
+            "duel"
+          ]
+        }
+      },
+      "id": 3
+    }
+  ]
+}

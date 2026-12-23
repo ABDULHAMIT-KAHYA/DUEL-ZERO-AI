@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "card": 14558127,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "hand"
+      },
+      "damage": "excluded",
+      "mode": {
+        "activate": [
+          "quick",
+          {
+            "chain": "activated"
+          },
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "all": "source"
+                  },
+                  "discard"
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": {
+        "any": [
+          {
+            "includes": [
+              {
+                "at_event": "current"
+              },
+              "add_from_deck"
+            ]
+          },
+          {
+            "includes": [
+              {
+                "at_event": "current"
+              },
+              "summon_from_deck"
+            ]
+          },
+          {
+            "includes": [
+              {
+                "at_event": "current"
+              },
+              "send_from_deck"
+            ]
+          }
+        ]
+      },
+      "limits": [
+        {
+          "times": [
+            1,
+            "name_effect",
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "do": {
+          "negate": [
+            "current",
+            "effect"
+          ]
+        }
+      },
+      "id": 1
+    }
+  ]
+}

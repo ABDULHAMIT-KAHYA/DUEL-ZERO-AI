@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "card": 71625222,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "ignition",
+          "open",
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": "always",
+      "limits": [
+        {
+          "times": [
+            1,
+            "instance",
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "join": [
+          "then",
+          {
+            "declare": [
+              1,
+              "you",
+              0,
+              1
+            ]
+          },
+          {
+            "join": [
+              "then",
+              {
+                "coin": [
+                  2,
+                  "you"
+                ]
+              },
+              {
+                "if": [
+                  {
+                    "compare": [
+                      {
+                        "bound": 1
+                      },
+                      "eq",
+                      {
+                        "bound": 2
+                      }
+                    ]
+                  },
+                  {
+                    "scope": {
+                      "do": {
+                        "move": [
+                          {
+                            "all": {
+                              "zone": [
+                                "opponent",
+                                "monster"
+                              ]
+                            }
+                          },
+                          "destroy"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "scope": {
+                      "join": [
+                        "and_if",
+                        {
+                          "record": [
+                            3,
+                            {
+                              "move": [
+                                {
+                                  "maximum": {
+                                    "zone": [
+                                      "you",
+                                      "monster"
+                                    ]
+                                  }
+                                },
+                                "destroy"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "do": {
+                            "damage": [
+                              "you",
+                              {
+                                "math": [
+                                  "floor_div",
+                                  {
+                                    "sum": [
+                                      {
+                                        "filter": [
+                                          {
+                                            "bound": 3
+                                          },
+                                          {
+                                            "was": [
+                                              "last_known",
+                                              "face_up"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "last_known",
+                                      "atk"
+                                    ]
+                                  },
+                                  {
+                                    "const": 2
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}

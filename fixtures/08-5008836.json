@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "card": 5008836,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "hand"
+      },
+      "damage": "standard",
+      "mode": {
+        "procedure": [
+          "tribute",
+          {
+            "groups": [
+              [
+                {
+                  "take": [
+                    {
+                      "zone": [
+                        "you",
+                        "monster"
+                      ]
+                    },
+                    5,
+                    5,
+                    "tribute"
+                  ]
+                }
+              ],
+              "none"
+            ]
+          }
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": "pass",
+      "id": 1
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": "continuous",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "modify": [
+                "source",
+                "atk",
+                "set",
+                {
+                  "sum": [
+                    {
+                      "related": [
+                        "source",
+                        "used_materials"
+                      ]
+                    },
+                    "original",
+                    "atk"
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          },
+          {
+            "do": {
+              "modify": [
+                "source",
+                "def",
+                "set",
+                {
+                  "sum": [
+                    {
+                      "related": [
+                        "source",
+                        "used_materials"
+                      ]
+                    },
+                    "original",
+                    "def"
+                  ]
+                },
+                "while_active"
+              ]
+            }
+          }
+        ]
+      },
+      "id": 2
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "apply_on": "destroyed_in_battle"
+      },
+      "condition": {
+        "all": [
+          {
+            "used_procedure": 1
+          },
+          {
+            "caused_by": "source"
+          },
+          {
+            "exists": {
+              "filter": [
+                {
+                  "subject": "current"
+                },
+                {
+                  "all": [
+                    {
+                      "is": {
+                        "race": "fiend"
+                      }
+                    },
+                    {
+                      "is": {
+                        "attribute": "dark"
+                      }
+                    },
+                    {
+                      "owner": "opponent"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "schedule": [
+          {
+            "phase": [
+              "turn",
+              "battle",
+              "damage_end",
+              1
+            ]
+          },
+          {
+            "scope": {
+              "do": {
+                "win": "you"
+              }
+            }
+          }
+        ]
+      },
+      "id": 3
+    },
+    {
+      "face": "monster",
+      "origin": "anywhere",
+      "damage": "standard",
+      "mode": "rule",
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "apply": [
+            {
+              "forbid": [
+                "you",
+                "special_summon",
+                "source"
+              ]
+            },
+            "duel"
+          ]
+        }
+      },
+      "id": 4
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "card": 24224830,
+  "effects": [
+    {
+      "face": "spell",
+      "origin": "standard",
+      "damage": "excluded",
+      "mode": {
+        "activate": [
+          "card",
+          "open",
+          "optional",
+          "normal",
+          [
+            {
+              "target": [
+                1,
+                {
+                  "choose": [
+                    "you",
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "opponent",
+                            "grave"
+                          ]
+                        },
+                        {
+                          "is": "monster"
+                        }
+                      ]
+                    },
+                    {
+                      "const": 1
+                    },
+                    {
+                      "const": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "join": [
+          "and_if",
+          {
+            "do": {
+              "move": [
+                {
+                  "all": {
+                    "bound": 1
+                  }
+                },
+                "banish_up"
+              ]
+            }
+          },
+          {
+            "join": [
+              "also",
+              {
+                "do": {
+                  "apply": [
+                    {
+                      "negate": {
+                        "union": [
+                          {
+                            "bound": 1
+                          },
+                          {
+                            "filter": [
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "field"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "field"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "all": [
+                                  {
+                                    "is": "monster"
+                                  },
+                                  {
+                                    "same_original_name": {
+                                      "bound": 1
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "until": "next_turn_end"
+                    }
+                  ]
+                }
+              },
+              {
+                "do": {
+                  "apply": [
+                    {
+                      "negate_activated": {
+                        "filter": [
+                          {
+                            "union": [
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "field"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "field"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "hand"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "hand"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "grave"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "grave"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "banished"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "banished"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "deck"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "deck"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "union": [
+                                  {
+                                    "zone": [
+                                      "you",
+                                      "extra"
+                                    ]
+                                  },
+                                  {
+                                    "zone": [
+                                      "opponent",
+                                      "extra"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "all": [
+                              {
+                                "is": "monster"
+                              },
+                              {
+                                "same_original_name": {
+                                  "bound": 1
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "until": "next_turn_end"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}

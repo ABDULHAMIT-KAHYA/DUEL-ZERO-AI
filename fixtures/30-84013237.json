@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "card": 84013237,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "extra"
+      },
+      "damage": "standard",
+      "mode": {
+        "procedure": [
+          "xyz",
+          {
+            "groups": [
+              [
+                {
+                  "take": [
+                    {
+                      "filter": [
+                        {
+                          "zone": [
+                            "you",
+                            "monster"
+                          ]
+                        },
+                        {
+                          "stat": [
+                            "current",
+                            "level",
+                            "eq",
+                            {
+                              "const": 4
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    2,
+                    2,
+                    "overlay"
+                  ]
+                }
+              ],
+              "none"
+            ]
+          }
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": "pass",
+      "id": 1
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "trigger",
+          {
+            "when": "attack"
+          },
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "detach": [
+                  "source",
+                  {
+                    "const": 1
+                  }
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": "always",
+      "limits": [],
+      "body": {
+        "do": {
+          "negate": [
+            "current",
+            "attack"
+          ]
+        }
+      },
+      "id": 2
+    },
+    {
+      "face": "monster",
+      "origin": "standard",
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "trigger",
+          {
+            "when": "attack_targeted"
+          },
+          "mandatory",
+          "normal",
+          []
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "in_event": "source"
+          },
+          {
+            "not": {
+              "exists": {
+                "related": [
+                  "source",
+                  "materials"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "do": {
+          "move": [
+            {
+              "all": "source"
+            },
+            "destroy"
+          ]
+        }
+      },
+      "id": 3
+    }
+  ]
+}

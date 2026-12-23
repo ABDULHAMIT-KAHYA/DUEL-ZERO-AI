@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "card": 27204311,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "hand"
+      },
+      "damage": "standard",
+      "mode": {
+        "activate": [
+          "quick",
+          "open",
+          "optional",
+          "normal",
+          []
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "any": [
+              {
+                "during": [
+                  "main1",
+                  "during"
+                ]
+              },
+              {
+                "during": [
+                  "main2",
+                  "during"
+                ]
+              }
+            ]
+          },
+          {
+            "compare": [
+              {
+                "history": [
+                  "turn",
+                  {
+                    "any_of": [
+                      {
+                        "summoned": "normal"
+                      },
+                      {
+                        "summoned": "special"
+                      }
+                    ]
+                  },
+                  "opponent"
+                ]
+              },
+              "ge",
+              {
+                "const": 5
+              }
+            ]
+          }
+        ]
+      },
+      "limits": [
+        {
+          "times": [
+            1,
+            "name_effect",
+            "turn",
+            "use"
+          ]
+        }
+      ],
+      "body": {
+        "join": [
+          "then",
+          {
+            "join": [
+              "and_if",
+              {
+                "record": [
+                  1,
+                  {
+                    "move": [
+                      {
+                        "maximum": {
+                          "filter": [
+                            {
+                              "union": [
+                                {
+                                  "zone": [
+                                    "you",
+                                    "monster"
+                                  ]
+                                },
+                                {
+                                  "zone": [
+                                    "opponent",
+                                    "monster"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "is": "face_up"
+                            }
+                          ]
+                        }
+                      },
+                      "tribute"
+                    ]
+                  }
+                ]
+              },
+              {
+                "do": {
+                  "summon": [
+                    {
+                      "all": "source"
+                    },
+                    "you",
+                    "special",
+                    "any_face_up"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "do": {
+              "token": [
+                1,
+                "opponent",
+                "rock",
+                "light",
+                11,
+                {
+                  "sum": [
+                    {
+                      "bound": 1
+                    },
+                    "original",
+                    "atk"
+                  ]
+                },
+                {
+                  "sum": [
+                    {
+                      "bound": 1
+                    },
+                    "original",
+                    "def"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}

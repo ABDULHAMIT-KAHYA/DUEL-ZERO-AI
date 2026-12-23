@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "card": 94145021,
+  "effects": [
+    {
+      "face": "monster",
+      "origin": {
+        "in": "hand"
+      },
+      "damage": "excluded",
+      "mode": {
+        "activate": [
+          "quick",
+          {
+            "if": "added_from_deck"
+          },
+          "optional",
+          "normal",
+          [
+            {
+              "pay": {
+                "move": [
+                  {
+                    "all": "source"
+                  },
+                  "send_grave"
+                ]
+              }
+            }
+          ]
+        ]
+      },
+      "condition": {
+        "all": [
+          {
+            "not": {
+              "during": [
+                "draw",
+                "during"
+              ]
+            }
+          },
+          {
+            "actor": "opponent"
+          }
+        ]
+      },
+      "limits": [],
+      "body": {
+        "join": [
+          "also",
+          {
+            "do": {
+              "apply": [
+                {
+                  "forbid": [
+                    "you",
+                    "add_from_deck",
+                    {
+                      "zone": [
+                        "you",
+                        "deck"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "until": "this_turn_end"
+                }
+              ]
+            }
+          },
+          {
+            "do": {
+              "apply": [
+                {
+                  "forbid": [
+                    "opponent",
+                    "add_from_deck",
+                    {
+                      "zone": [
+                        "opponent",
+                        "deck"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "until": "this_turn_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": 1
+    }
+  ]
+}
