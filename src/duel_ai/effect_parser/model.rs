@@ -246,9 +246,35 @@ impl Transformer {
         let (t, logits) = self.forward(source, prefix)?;
         Ok(t.value(logits).clone())
     }
+    /// Cache the encoder memory once per generated card. Decoder prefixes remain
+    /// causal and are recomputed, but only the last hidden row is projected.
+    pub fn inference_session(&self, source: &[u32]) -> Result<InferenceSession<'_>, String> {
+        Self::check_ids(source, self.config.source_vocab, self.config.max_source_len)?;
+        let mask: Vec<_> = source.iter().map(|&id| id != PAD_ID).collect();
+        let mut tape = Tape::default();
+        for p in &self.parameters {
+            tape.leaf(p.value.clone());
+        }
+        let mut memory = self.source_embed.forward(&mut tape, source);
+        for layer in &self.encoders {
+            memory = layer.forward(&mut tape, memory, &mask);
+        }
+        Ok(InferenceSession {
+            model: self,
+            memory: tape.value(memory).clone(),
+            source_mask: mask,
+        })
+    }
     pub fn loss(&self, source: &[u32], target: &[u32]) -> Result<f32, String> {
+        let value = self.loss_matrix(source, target)?[(0, 0)];
+        if !value.is_finite() {
+            return Err("non-finite loss".into());
+        }
+        Ok(value)
+    }
+    pub(crate) fn loss_matrix(&self, source: &[u32], target: &[u32]) -> Result<Matrix, String> {
         let (t, loss) = self.loss_tape(source, target)?;
-        Ok(t.value(loss)[(0, 0)])
+        Ok(t.value(loss).clone())
     }
     fn loss_tape(&self, source: &[u32], target: &[u32]) -> Result<(Tape, Var), String> {
         if target.len() < 2
@@ -262,9 +288,6 @@ impl Transformer {
         }
         let (mut t, logits) = self.forward(source, &target[..target.len() - 1])?;
         let loss = t.cross_entropy(logits, &target[1..], PAD_ID);
-        if !t.value(loss)[(0, 0)].is_finite() {
-            return Err("non-finite loss".into());
-        }
         Ok((t, loss))
     }
     pub fn loss_and_gradients(
@@ -272,8 +295,27 @@ impl Transformer {
         source: &[u32],
         target: &[u32],
     ) -> Result<(f32, Vec<Matrix>), String> {
+        let (loss, out) = self.loss_gradient_matrices(source, target)?;
+        let mut read = vec![&loss];
+        read.extend(out.iter());
+        Matrix::materialize_many(&read);
+        let value = loss[(0, 0)];
+        if !value.is_finite() {
+            return Err("non-finite loss".into());
+        }
+        if !out.iter().all(Matrix::valid) {
+            return Err("non-finite gradient".into());
+        }
+        Ok((value, out))
+    }
+    /// Internal training path: defer host synchronization until the batch boundary.
+    pub(crate) fn loss_gradient_matrices(
+        &self,
+        source: &[u32],
+        target: &[u32],
+    ) -> Result<(Matrix, Vec<Matrix>), String> {
         let (t, loss) = self.loss_tape(source, target)?;
-        let value = t.value(loss)[(0, 0)];
+        let value = t.value(loss).clone();
         let grads = t.backward(loss);
         let out: Vec<_> = self
             .parameters
@@ -285,9 +327,52 @@ impl Transformer {
                     .unwrap_or_else(|| Matrix::zeros(p.value.rows(), p.value.cols()))
             })
             .collect();
-        if !out.iter().all(Matrix::valid) {
-            return Err("non-finite gradient".into());
-        }
         Ok((value, out))
+    }
+}
+
+/// Immutable source cache tied to one model reference, so updates cannot occur
+/// while it is in use. This deliberately does not implement a decoder KV cache.
+pub struct InferenceSession<'a> {
+    model: &'a Transformer,
+    memory: Matrix,
+    source_mask: Vec<bool>,
+}
+impl InferenceSession<'_> {
+    pub fn last_logits(&self, prefix: &[u32]) -> Result<Matrix, String> {
+        let m = self.model;
+        Transformer::check_ids(prefix, m.config.target_vocab, m.config.max_target_len)?;
+        let target_mask: Vec<_> = prefix.iter().map(|&id| id != PAD_ID).collect();
+        let mut t = Tape::default();
+        for p in &m.parameters {
+            t.leaf(p.value.clone());
+        }
+        let memory = t.leaf(self.memory.clone());
+        let mut hidden = m.target_embed.forward(&mut t, prefix);
+        for layer in &m.decoders {
+            hidden = layer.forward(&mut t, hidden, memory, &self.source_mask, &target_mask);
+        }
+        let h = t.value(hidden);
+        let last = Matrix::from_fn(1, h.cols(), |_, j| h[(h.rows() - 1, j)]);
+        let last = t.leaf(last);
+        let logits = m.projection.forward(&mut t, last);
+        Ok(t.value(logits).clone())
+    }
+}
+#[cfg(test)]
+mod inference_tests {
+    use super::*;
+    #[test]
+    fn cached_source_matches_reference_output() {
+        let mut c = Config::tiny(32, 40);
+        c.encoder_layers = 2;
+        c.decoder_layers = 2;
+        let model = Transformer::new(c, 42).unwrap();
+        let source = [BOS_ID, 5, 6, 2];
+        let prefix = [BOS_ID, 7, 8, 9];
+        let logits = model.logits(&source, &prefix).unwrap();
+        let session = model.inference_session(&source).unwrap();
+        let last = session.last_logits(&prefix).unwrap();
+        assert_eq!(logits.row(logits.rows() - 1), last.row(0));
     }
 }

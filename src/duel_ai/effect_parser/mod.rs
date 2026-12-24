@@ -8,6 +8,7 @@ pub mod embedding;
 pub mod inference;
 pub mod layers;
 pub mod model;
+pub mod numeric;
 pub mod tensor;
 pub mod tokenizer;
 pub mod training;

@@ -81,18 +81,32 @@ impl Tape {
         self.push(self.value(a).row_mul(self.value(b)), Op::RowMul(a, b))
     }
     pub fn relu(&mut self, a: Var) -> Var {
-        self.push(self.value(a).map(|x| x.max(0.)), Op::Relu(a))
+        let x = self.value(a);
+        self.push(
+            Matrix::gpu_op(7, &[x], x.rows(), x.cols(), 0, [0; 4])
+                .unwrap_or_else(|| x.map(|v| v.max(0.))),
+            Op::Relu(a),
+        )
     }
     pub fn normalize(&mut self, a: Var, eps: f32) -> Var {
         assert!(eps > 0.);
-        self.push(normalize(self.value(a), eps).0, Op::Normalize(a, eps))
+        let x = self.value(a);
+        self.push(
+            Matrix::gpu_op(10, &[x], x.rows(), x.cols(), 0, [eps.to_bits(), 0, 0, 0])
+                .unwrap_or_else(|| normalize(x, eps).0),
+            Op::Normalize(a, eps),
+        )
     }
     pub fn softmax(&mut self, a: Var, mask: Option<&[bool]>) -> Var {
         self.push(self.value(a).softmax_rows(mask), Op::Softmax(a))
     }
     pub fn gather(&mut self, a: Var, indices: &[u32]) -> Var {
         let m = self.value(a);
-        let out = Matrix::from_fn(indices.len(), m.cols(), |i, j| m[(indices[i] as usize, j)]);
+        assert!(indices.iter().all(|&i| (i as usize) < m.rows()));
+        let out = Matrix::gpu_ids(14, m, indices, indices.len(), m.cols(), 0, [0; 4], false)
+            .unwrap_or_else(|| {
+                Matrix::from_fn(indices.len(), m.cols(), |i, j| m[(indices[i] as usize, j)])
+            });
         self.push(out, Op::Gather(a, indices.to_vec()))
     }
     pub fn slice(&mut self, a: Var, start: usize, width: usize) -> Var {
@@ -106,6 +120,13 @@ impl Tape {
     pub fn cross_entropy(&mut self, logits: Var, labels: &[u32], pad: u32) -> Var {
         let m = self.value(logits);
         assert_eq!(m.rows(), labels.len());
+        assert!(labels.iter().all(|&i| i == pad || (i as usize) < m.cols()));
+        assert!(labels.iter().any(|&i| i != pad), "all labels masked");
+        if let Some(out) =
+            Matrix::gpu_ids(16, m, labels, m.rows(), m.cols(), 0, [pad, 0, 0, 0], true)
+        {
+            return self.push(out, Op::CrossEntropy(logits, labels.to_vec(), pad));
+        }
         let mut sum = 0.;
         let mut count = 0;
         for (i, &label) in labels.iter().enumerate() {
@@ -151,11 +172,18 @@ impl Tape {
                     let x = self.value(*a);
                     let scale = self.value(*b);
                     accumulate(&mut grads, *a, g.row_mul(scale));
-                    let product = Matrix::from_fn(x.rows(), x.cols(), |i, j| g[(i, j)] * x[(i, j)]);
+                    let product = Matrix::gpu_op(9, &[&g, x], x.rows(), x.cols(), 0, [0; 4])
+                        .unwrap_or_else(|| {
+                            Matrix::from_fn(x.rows(), x.cols(), |i, j| g[(i, j)] * x[(i, j)])
+                        });
                     accumulate(&mut grads, *b, product.sum_rows());
                 }
                 Op::Relu(a) => {
                     let x = self.value(*a);
+                    if let Some(dx) = Matrix::gpu_op(8, &[x, &g], x.rows(), x.cols(), 0, [0; 4]) {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
                     accumulate(
                         &mut grads,
                         *a,
@@ -170,6 +198,17 @@ impl Tape {
                 }
                 Op::Normalize(a, eps) => {
                     let x = self.value(*a);
+                    if let Some(dx) = Matrix::gpu_op(
+                        12,
+                        &[x, &g, y],
+                        x.rows(),
+                        x.cols(),
+                        0,
+                        [eps.to_bits(), 0, 0, 0],
+                    ) {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
                     let (_, inverse) = normalize(x, *eps);
                     let mut dx = Matrix::zeros(x.rows(), x.cols());
                     for i in 0..x.rows() {
@@ -188,6 +227,10 @@ impl Tape {
                     accumulate(&mut grads, *a, dx);
                 }
                 Op::Softmax(a) => {
+                    if let Some(dx) = Matrix::gpu_op(13, &[y, &g], y.rows(), y.cols(), 0, [0; 4]) {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
                     let mut dx = Matrix::zeros(y.rows(), y.cols());
                     for i in 0..y.rows() {
                         let dot = g
@@ -204,6 +247,12 @@ impl Tape {
                 }
                 Op::Gather(a, ids) => {
                     let x = self.value(*a);
+                    if let Some(dx) =
+                        Matrix::gpu_ids(15, &g, ids, x.rows(), x.cols(), ids.len(), [0; 4], false)
+                    {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
                     let mut dx = Matrix::zeros(x.rows(), x.cols());
                     for (i, &index) in ids.iter().enumerate() {
                         for j in 0..x.cols() {
@@ -214,6 +263,17 @@ impl Tape {
                 }
                 Op::Slice(a, start) => {
                     let x = self.value(*a);
+                    if let Some(dx) = Matrix::gpu_op(
+                        18,
+                        &[&g],
+                        x.rows(),
+                        x.cols(),
+                        g.cols(),
+                        [*start as u32, 0, 0, 0],
+                    ) {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
                     let mut dx = Matrix::zeros(x.rows(), x.cols());
                     for i in 0..g.rows() {
                         for j in 0..g.cols() {
@@ -231,7 +291,22 @@ impl Tape {
                     }
                 }
                 Op::CrossEntropy(a, labels, pad) => {
-                    let mut dx = self.value(*a).softmax_rows(None);
+                    let x = self.value(*a);
+                    let count = labels.iter().filter(|&&x| x != *pad).count() as f32;
+                    if let Some(dx) = Matrix::gpu_ids(
+                        17,
+                        x,
+                        labels,
+                        x.rows(),
+                        x.cols(),
+                        0,
+                        [*pad, (g[(0, 0)] / count).to_bits(), 0, 0],
+                        false,
+                    ) {
+                        accumulate(&mut grads, *a, dx);
+                        continue;
+                    }
+                    let mut dx = x.softmax_rows(None);
                     let count = labels.iter().filter(|&&x| x != *pad).count() as f32;
                     for (i, &label) in labels.iter().enumerate() {
                         if label == *pad {

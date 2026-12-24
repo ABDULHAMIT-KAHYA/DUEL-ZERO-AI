@@ -5,13 +5,7 @@ pub enum TrapType {
     Counter,
 }
 
-
-
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Trap {
-    
-    pub trap_type : TrapType
+    pub trap_type: TrapType,
 }
-
-

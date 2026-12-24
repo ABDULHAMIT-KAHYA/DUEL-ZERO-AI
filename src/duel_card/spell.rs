@@ -8,15 +8,7 @@ pub enum SpellType {
     Ritual,
 }
 
-
-
-
-
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spell {
-
-    pub spell_type : SpellType
+    pub spell_type: SpellType,
 }
-
-

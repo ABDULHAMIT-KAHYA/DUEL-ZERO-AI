@@ -44,5 +44,3 @@ pub enum MonsterError {
     #[error("Monster has an invalid pendulum scale")]
     InvalidPendulumScale,
 }
-
-

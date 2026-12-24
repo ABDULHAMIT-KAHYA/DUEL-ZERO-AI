@@ -4,13 +4,11 @@ use super::trap::Trap;
 use crate::duel_error::CardError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CardTypes
-{
+pub enum CardTypes {
     Monster(Monster),
     Spell(Spell),
-    Trap(Trap)
+    Trap(Trap),
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Card {
@@ -20,16 +18,13 @@ pub struct Card {
     pub card_type: CardTypes,
 }
 
-
 impl Card {
-
-
-    pub fn new(id : u32 , name : String , description : String , card_type : CardTypes) -> Self {
+    pub fn new(id: u32, name: String, description: String, card_type: CardTypes) -> Self {
         Self {
-            id : id,
-            name : name,
-            description : description,
-            card_type : card_type,
+            id: id,
+            name: name,
+            description: description,
+            card_type: card_type,
         }
     }
 
@@ -37,16 +32,15 @@ impl Card {
         matches!(self.card_type, CardTypes::Monster(_))
     }
 
-
-     pub fn is_spell(&self) -> bool {
-            matches!(self.card_type , CardTypes::Spell(_))
+    pub fn is_spell(&self) -> bool {
+        matches!(self.card_type, CardTypes::Spell(_))
     }
 
     pub fn is_trap(&self) -> bool {
-           matches!(self.card_type , CardTypes::Trap(_))
+        matches!(self.card_type, CardTypes::Trap(_))
     }
 
-        pub fn validate(&self) -> Result<(), CardError> {
+    pub fn validate(&self) -> Result<(), CardError> {
         if self.id == 0 {
             return Err(CardError::InvalidId);
         }
@@ -67,8 +61,4 @@ impl Card {
 
         Ok(())
     }
-
-
-
-
 }

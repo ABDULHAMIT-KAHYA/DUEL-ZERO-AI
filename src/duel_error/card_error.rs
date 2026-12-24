@@ -1,5 +1,5 @@
-use thiserror::Error;
 use super::monster_error::MonsterError;
+use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum CardError {

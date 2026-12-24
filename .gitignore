@@ -27,3 +27,5 @@ Thumbs.db
 
 # Generated Yu-Gi-Oh! card data
 /src/duel_data/card_data_json/
+/src/duel_data/CardScripts-master/
+/src/duel_ai/local_data/

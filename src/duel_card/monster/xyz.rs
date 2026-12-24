@@ -1,6 +1,3 @@
-
-
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct XyzData {
     pub rank: u8,

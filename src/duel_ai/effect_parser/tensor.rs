@@ -1,16 +1,209 @@
 //! Row-major f32 matrices. The prototype works with rank-2 tensors;
 //! variable length batches are lists of matrices (no external tensor engine).
+use crate::duel_ai::backend::resident::{Context, Resident};
+use crate::duel_ai::backend::scheduler::Scheduler;
 use serde::{Deserialize, Serialize};
 use std::ops::{Index, IndexMut};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, Mutex, OnceLock},
+};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+thread_local! {
+    static ACTIVE_SCHEDULER: RefCell<Option<Rc<Scheduler>>> = const { RefCell::new(None) };
+}
+
+pub fn with_scheduler<T>(scheduler: Scheduler, work: impl FnOnce() -> T) -> T {
+    with_shared_scheduler(Rc::new(scheduler), work)
+}
+pub(crate) fn with_shared_scheduler<T>(scheduler: Rc<Scheduler>, work: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Rc<Scheduler>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            ACTIVE_SCHEDULER.with(|slot| {
+                slot.replace(self.0.take());
+            });
+        }
+    }
+    let previous = ACTIVE_SCHEDULER.with(|slot| slot.replace(Some(scheduler)));
+    let _restore = Restore(previous);
+    work()
+}
+
+fn scheduled_matmul(
+    a: &[f32],
+    b: &[f32],
+    m: usize,
+    k: usize,
+    n: usize,
+) -> Option<Result<Vec<f32>, String>> {
+    ACTIVE_SCHEDULER.with(|slot| {
+        let scheduler = slot.borrow().clone();
+        scheduler.map(|s| s.matmul(a, b, m, k, n))
+    })
+}
+
+// Host values are materialized only at explicit read boundaries. Clones share
+// immutable storage; writes detach, invalidating the device copy.
+#[derive(Clone)]
 pub struct Matrix {
+    rows: usize,
+    cols: usize,
+    data: Arc<OnceLock<Vec<f32>>>,
+    device: Arc<Mutex<Option<Resident>>>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MatrixWire {
     rows: usize,
     cols: usize,
     data: Vec<f32>,
 }
+impl Serialize for Matrix {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut out = s.serialize_struct("Matrix", 3)?;
+        out.serialize_field("rows", &self.rows)?;
+        out.serialize_field("cols", &self.cols)?;
+        out.serialize_field("data", self.values())?;
+        out.end()
+    }
+}
+impl<'de> Deserialize<'de> for Matrix {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let x = MatrixWire::deserialize(d)?;
+        Self::new(x.rows, x.cols, x.data).map_err(serde::de::Error::custom)
+    }
+}
+impl std::fmt::Debug for Matrix {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Matrix")
+            .field("rows", &self.rows)
+            .field("cols", &self.cols)
+            .field("data", &self.values())
+            .finish()
+    }
+}
+impl PartialEq for Matrix {
+    fn eq(&self, b: &Self) -> bool {
+        self.shape() == b.shape() && self.values() == b.values()
+    }
+}
+pub(crate) fn gpu_active() -> bool {
+    active_context().is_some()
+}
+fn active_context() -> Option<Arc<Context>> {
+    ACTIVE_SCHEDULER.with(|slot| slot.borrow().as_ref().and_then(|s| s.context()))
+}
 impl Matrix {
+    fn host(rows: usize, cols: usize, data: Vec<f32>) -> Self {
+        Self {
+            rows,
+            cols,
+            data: Arc::new(OnceLock::from(data)),
+            device: Arc::new(Mutex::new(None)),
+        }
+    }
+    fn resident(rows: usize, cols: usize, data: Resident) -> Self {
+        Self {
+            rows,
+            cols,
+            data: Arc::new(OnceLock::new()),
+            device: Arc::new(Mutex::new(Some(data))),
+        }
+    }
+    fn upload(&self, ctx: &Arc<Context>) -> Resident {
+        if let Some(x) = self
+            .device
+            .lock()
+            .unwrap()
+            .as_ref()
+            .filter(|x| Arc::ptr_eq(&x.context, ctx))
+        {
+            return x.clone();
+        }
+        let x = ctx.upload(self.values());
+        *self.device.lock().unwrap() = Some(x.clone());
+        x
+    }
+    pub(crate) fn reshape_matrix(mut self, rows: usize, cols: usize) -> Self {
+        assert_eq!(self.rows * self.cols, rows * cols);
+        self.rows = rows;
+        self.cols = cols;
+        self
+    }
+    pub(crate) fn gpu_op(
+        op: u32,
+        inputs: &[&Self],
+        rows: usize,
+        cols: usize,
+        k: usize,
+        extra: [u32; 4],
+    ) -> Option<Self> {
+        let ctx = active_context()?;
+        let buffers: Vec<_> = inputs.iter().map(|x| x.upload(&ctx)).collect();
+        let len = rows.checked_mul(cols).expect("matrix dimensions overflow");
+        Some(Self::resident(
+            rows,
+            cols,
+            ctx.dispatch(op, &buffers, rows, cols, k, extra, len),
+        ))
+    }
+    pub(crate) fn gpu_ids(
+        op: u32,
+        input: &Self,
+        ids: &[u32],
+        rows: usize,
+        cols: usize,
+        k: usize,
+        extra: [u32; 4],
+        scalar: bool,
+    ) -> Option<Self> {
+        let ctx = active_context()?;
+        let a = input.upload(&ctx);
+        let b = ctx.upload_ids(ids);
+        let len = if scalar {
+            1
+        } else {
+            rows.checked_mul(cols).expect("matrix dimensions overflow")
+        };
+        let out = ctx.dispatch(op, &[a, b], rows, cols, k, extra, len);
+        Some(Self::resident(
+            if scalar { 1 } else { rows },
+            if scalar { 1 } else { cols },
+            out,
+        ))
+    }
+    /// One submission and map wait for the requested host snapshots.
+    pub(crate) fn materialize_many(matrices: &[&Self]) {
+        // Group by context, without holding a cache lock while reading.
+        type ReadGroup<'a> = (Arc<Context>, Vec<(&'a Matrix, Resident)>);
+        let mut groups: Vec<ReadGroup<'_>> = Vec::new();
+        for &m in matrices {
+            if m.data.get().is_some() {
+                continue;
+            }
+            let x = m
+                .device
+                .lock()
+                .unwrap()
+                .as_ref()
+                .expect("missing GPU value")
+                .clone();
+            if let Some((_, items)) = groups.iter_mut().find(|(c, _)| Arc::ptr_eq(c, &x.context)) {
+                items.push((m, x));
+            } else {
+                groups.push((x.context.clone(), vec![(m, x)]));
+            }
+        }
+        for (ctx, items) in groups {
+            let buffers: Vec<_> = items.iter().map(|(_, x)| x.clone()).collect();
+            for ((m, _), v) in items.into_iter().zip(ctx.read_many(&buffers)) {
+                let _ = m.data.set(v);
+            }
+        }
+    }
     pub fn new(rows: usize, cols: usize, data: Vec<f32>) -> Result<Self, String> {
         if rows == 0 || cols == 0 || rows.checked_mul(cols) != Some(data.len()) {
             return Err("invalid matrix dimensions".into());
@@ -18,24 +211,26 @@ impl Matrix {
         if data.iter().any(|x| !x.is_finite()) {
             return Err("non-finite matrix".into());
         }
-        Ok(Self { rows, cols, data })
+        Ok(Self::host(rows, cols, data))
     }
     pub fn zeros(rows: usize, cols: usize) -> Self {
         assert!(rows > 0 && cols > 0);
-        Self {
+        Self::host(
             rows,
             cols,
-            data: vec![0.; rows.checked_mul(cols).expect("matrix dimensions overflow")],
-        }
+            vec![0.; rows.checked_mul(cols).expect("matrix dimensions overflow")],
+        )
     }
     pub fn from_fn(rows: usize, cols: usize, mut f: impl FnMut(usize, usize) -> f32) -> Self {
-        let mut out = Self::zeros(rows, cols);
+        assert!(rows > 0 && cols > 0);
+        let mut data =
+            Vec::with_capacity(rows.checked_mul(cols).expect("matrix dimensions overflow"));
         for i in 0..rows {
             for j in 0..cols {
-                out[(i, j)] = f(i, j);
+                data.push(f(i, j));
             }
         }
-        out
+        Self::host(rows, cols, data)
     }
     pub fn rows(&self) -> usize {
         self.rows
@@ -47,34 +242,52 @@ impl Matrix {
         (self.rows, self.cols)
     }
     pub fn values(&self) -> &[f32] {
-        &self.data
+        self.data.get_or_init(|| {
+            let x = self
+                .device
+                .lock()
+                .unwrap()
+                .as_ref()
+                .expect("missing GPU value")
+                .clone();
+            x.context.read_many(&[x.clone()]).remove(0)
+        })
     }
     pub fn values_mut(&mut self) -> &mut [f32] {
-        &mut self.data
+        let _ = self.values();
+        if self.device.lock().unwrap().is_some() {
+            self.device = Arc::new(Mutex::new(None));
+        }
+        Arc::make_mut(&mut self.data).get_mut().unwrap()
     }
     pub fn valid(&self) -> bool {
         self.rows > 0
             && self.cols > 0
-            && self.rows.checked_mul(self.cols) == Some(self.data.len())
-            && self.data.iter().all(|x| x.is_finite())
+            && self.rows.checked_mul(self.cols) == Some(self.values().len())
+            && self.values().iter().all(|x| x.is_finite())
     }
     pub fn row(&self, i: usize) -> &[f32] {
         assert!(i < self.rows);
-        &self.data[i * self.cols..(i + 1) * self.cols]
+        &self.values()[i * self.cols..(i + 1) * self.cols]
     }
     pub fn map(&self, mut f: impl FnMut(f32) -> f32) -> Self {
-        Self {
-            rows: self.rows,
-            cols: self.cols,
-            data: self.data.iter().copied().map(&mut f).collect(),
-        }
+        Self::host(
+            self.rows,
+            self.cols,
+            self.values().iter().copied().map(&mut f).collect(),
+        )
     }
     pub fn scale(&self, s: f32) -> Self {
-        self.map(|x| x * s)
+        Self::gpu_op(1, &[self], self.rows, self.cols, 0, [s.to_bits(), 0, 0, 0])
+            .unwrap_or_else(|| self.map(|x| x * s))
     }
     pub fn add_inplace(&mut self, b: &Self) {
         assert_eq!(self.shape(), b.shape());
-        for (x, y) in self.data.iter_mut().zip(&b.data) {
+        if let Some(x) = Self::gpu_op(0, &[self, b], self.rows, self.cols, 0, [0; 4]) {
+            *self = x;
+            return;
+        }
+        for (x, y) in self.values_mut().iter_mut().zip(b.values()) {
             *x += *y;
         }
     }
@@ -84,18 +297,26 @@ impl Matrix {
         a
     }
     pub fn transpose(&self) -> Self {
-        Self::from_fn(self.cols, self.rows, |i, j| self[(j, i)])
+        Self::gpu_op(2, &[self], self.cols, self.rows, 0, [0; 4])
+            .unwrap_or_else(|| Self::from_fn(self.cols, self.rows, |i, j| self[(j, i)]))
     }
     pub fn matmul(&self, b: &Self) -> Self {
         assert_eq!(self.cols, b.rows);
+        if let Some(x) = Self::gpu_op(99, &[self, b], self.rows, b.cols, self.cols, [0; 4]) {
+            return x;
+        }
+        if let Some(result) =
+            scheduled_matmul(self.values(), b.values(), self.rows, self.cols, b.cols)
+        {
+            return Self::host(self.rows, b.cols, result.expect("Matrix backend failed"));
+        }
         let mut out = Self::zeros(self.rows, b.cols);
-        // i-k-j gives contiguous reads and writes in the inner loop.
         for i in 0..self.rows {
-            let dest = &mut out.data[i * b.cols..(i + 1) * b.cols];
+            let dest = &mut out.values_mut()[i * b.cols..(i + 1) * b.cols];
             for k in 0..self.cols {
-                let value = self[(i, k)];
+                let v = self[(i, k)];
                 for (x, y) in dest.iter_mut().zip(b.row(k)) {
-                    *x += value * y;
+                    *x += v * y;
                 }
             }
         }
@@ -103,13 +324,18 @@ impl Matrix {
     }
     pub fn row_add(&self, b: &Self) -> Self {
         assert_eq!(b.shape(), (1, self.cols));
-        Self::from_fn(self.rows, self.cols, |i, j| self[(i, j)] + b[(0, j)])
+        Self::gpu_op(3, &[self, b], self.rows, self.cols, 0, [0; 4])
+            .unwrap_or_else(|| Self::from_fn(self.rows, self.cols, |i, j| self[(i, j)] + b[(0, j)]))
     }
     pub fn row_mul(&self, b: &Self) -> Self {
         assert_eq!(b.shape(), (1, self.cols));
-        Self::from_fn(self.rows, self.cols, |i, j| self[(i, j)] * b[(0, j)])
+        Self::gpu_op(4, &[self, b], self.rows, self.cols, 0, [0; 4])
+            .unwrap_or_else(|| Self::from_fn(self.rows, self.cols, |i, j| self[(i, j)] * b[(0, j)]))
     }
     pub fn sum_rows(&self) -> Self {
+        if let Some(x) = Self::gpu_op(5, &[self], 1, self.cols, self.rows, [0; 4]) {
+            return x;
+        }
         let mut out = Self::zeros(1, self.cols);
         for i in 0..self.rows {
             for j in 0..self.cols {
@@ -120,18 +346,41 @@ impl Matrix {
     }
     pub fn slice_cols(&self, start: usize, width: usize) -> Self {
         assert!(start.checked_add(width).is_some_and(|end| end <= self.cols));
-        Self::from_fn(self.rows, width, |i, j| self[(i, start + j)])
+        Self::gpu_op(
+            6,
+            &[self],
+            self.rows,
+            width,
+            self.cols,
+            [start as u32, 0, 0, 0],
+        )
+        .unwrap_or_else(|| Self::from_fn(self.rows, width, |i, j| self[(i, start + j)]))
     }
     pub fn concat_cols(parts: &[&Self]) -> Self {
         assert!(!parts.is_empty());
         let rows = parts[0].rows;
         assert!(parts.iter().all(|p| p.rows == rows));
+        if gpu_active() {
+            let mut out = parts[0].clone();
+            for &part in &parts[1..] {
+                out = Self::gpu_op(
+                    19,
+                    &[&out, part],
+                    rows,
+                    out.cols + part.cols,
+                    out.cols,
+                    [0; 4],
+                )
+                .unwrap();
+            }
+            return out;
+        }
         let cols = parts.iter().map(|p| p.cols).sum();
         let mut out = Self::zeros(rows, cols);
         for i in 0..rows {
             let mut start = i * cols;
             for p in parts {
-                out.data[start..start + p.cols].copy_from_slice(p.row(i));
+                out.values_mut()[start..start + p.cols].copy_from_slice(p.row(i));
                 start += p.cols;
             }
         }
@@ -139,7 +388,17 @@ impl Matrix {
     }
     pub fn softmax_rows(&self, mask: Option<&[bool]>) -> Self {
         if let Some(mask) = mask {
-            assert_eq!(mask.len(), self.data.len());
+            assert_eq!(mask.len(), self.rows * self.cols);
+        }
+        if let Some(mask) = mask {
+            let ids: Vec<_> = mask.iter().map(|&v| u32::from(v)).collect();
+            if let Some(x) =
+                Self::gpu_ids(11, self, &ids, self.rows, self.cols, 0, [1, 0, 0, 0], false)
+            {
+                return x;
+            }
+        } else if let Some(x) = Self::gpu_op(11, &[self], self.rows, self.cols, 0, [0; 4]) {
+            return x;
         }
         let mut out = Self::zeros(self.rows, self.cols);
         for i in 0..self.rows {
@@ -170,13 +429,16 @@ impl Index<(usize, usize)> for Matrix {
     type Output = f32;
     fn index(&self, (i, j): (usize, usize)) -> &f32 {
         assert!(i < self.rows && j < self.cols);
-        &self.data[i * self.cols + j]
+        &self.values()[i * self.cols + j]
     }
 }
 impl IndexMut<(usize, usize)> for Matrix {
     fn index_mut(&mut self, (i, j): (usize, usize)) -> &mut f32 {
         assert!(i < self.rows && j < self.cols);
-        &mut self.data[i * self.cols + j]
+        {
+            let index = i * self.cols + j;
+            &mut self.values_mut()[index]
+        }
     }
 }
 
@@ -398,6 +660,16 @@ impl Tensor {
             let a = broadcast_offset(i, &batch, &bs, a_batch, &as_) * m * k;
             let b = broadcast_offset(i, &batch, &bs, b_batch, &bss) * k * n;
             let c = i * m * n;
+            if let Some(result) =
+                scheduled_matmul(&self.data[a..a + m * k], &other.data[b..b + k * n], m, k, n)
+            {
+                let values = result?;
+                if values.len() != m * n {
+                    return Err("invalid backend output length".into());
+                }
+                data[c..c + m * n].copy_from_slice(&values);
+                continue;
+            }
             for row in 0..m {
                 for inner in 0..k {
                     for col in 0..n {
@@ -436,5 +708,21 @@ mod tensor_tests {
         assert_eq!(c.values(), [8., 18.]);
         let scalar = Tensor::new(vec![], vec![2.]).unwrap();
         assert_eq!(scalar.multiply(&c).unwrap().values(), [16., 36.]);
+    }
+}
+
+#[cfg(test)]
+mod backend_tests {
+    use super::*;
+    use crate::duel_ai::backend::device::DevicePreference;
+
+    #[test]
+    fn scoped_cpu_matches_original() {
+        let a = Matrix::new(2, 3, vec![1., 2., 3., 4., 5., 6.]).unwrap();
+        let b = Matrix::new(3, 2, vec![1., 0., 0., 1., 1., 1.]).unwrap();
+        let expected = a.matmul(&b);
+        let scheduler = Scheduler::new(DevicePreference::Cpu).unwrap();
+        with_scheduler(scheduler, || assert_eq!(a.matmul(&b), expected));
+        assert!(ACTIVE_SCHEDULER.with(|slot| slot.borrow().is_none()));
     }
 }

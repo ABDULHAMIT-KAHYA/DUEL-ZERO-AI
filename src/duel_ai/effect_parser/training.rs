@@ -1,10 +1,10 @@
-//! CPU training with teacher forcing, minibatch gradient accumulation, Adam and checkpoints.
+//! CPU / GPU training with teacher forcing, minibatch gradient accumulation, Adam and checkpoints.
 use super::{
     bpe::{BpeState, BpeTokenizer},
     dataset::EncodedExample,
     decoder::TreeTokenizer,
     model::{ModelState, Transformer},
-    tensor::{Matrix, Rng},
+    tensor::{gpu_active, Matrix, Rng},
     vocabulary::PAD_ID,
 };
 use crate::duel_effect::{Tree, VERSION};
@@ -14,7 +14,8 @@ use std::{
     io::{BufReader, BufWriter, Write},
     path::Path,
 };
-
+/// Format 2 introduces source-grounded numerical references.
+const CHECKPOINT_FORMAT: u16 = 3;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Adam {
@@ -73,6 +74,7 @@ impl Adam {
     }
     pub fn update(&mut self, model: &mut Transformer, gradients: &[Matrix]) -> Result<(), String> {
         self.validate(model)?;
+        Matrix::materialize_many(&gradients.iter().collect::<Vec<_>>());
         if gradients.len() != model.parameters().len()
             || gradients
                 .iter()
@@ -97,19 +99,53 @@ impl Adam {
         let mut first = self.first.clone();
         let mut second = self.second.clone();
         let mut values: Vec<_> = model.parameters().iter().map(|p| p.value.clone()).collect();
-        for i in 0..values.len() {
-            for j in 0..values[i].values().len() {
-                let g = gradients[i].values()[j] * scale;
-                let m = beta1 * first[i].values()[j] + (1. - beta1) * g;
-                let v = beta2 * second[i].values()[j] + (1. - beta2) * g * g;
-                let weight = values[i].values()[j]
-                    - self.learning_rate * (m / bias1) / ((v / bias2).sqrt() + 1e-8);
-                if !weight.is_finite() || !m.is_finite() || !v.is_finite() {
-                    return Err("non-finite Adam update".into());
+        if gpu_active() {
+            for i in 0..values.len() {
+                let (rows, cols) = values[i].shape();
+                let len = rows.checked_mul(cols).ok_or("Adam dimensions overflow")?;
+                let packed = Matrix::gpu_op(
+                    20,
+                    &[&values[i], &first[i], &second[i], &gradients[i]],
+                    1,
+                    3 * len,
+                    len,
+                    [
+                        scale.to_bits(),
+                        self.learning_rate.to_bits(),
+                        bias1.to_bits(),
+                        bias2.to_bits(),
+                    ],
+                )
+                .unwrap();
+                values[i] = packed.slice_cols(0, len).reshape_matrix(rows, cols);
+                first[i] = packed.slice_cols(len, len).reshape_matrix(rows, cols);
+                second[i] = packed.slice_cols(2 * len, len).reshape_matrix(rows, cols);
+            }
+            let read: Vec<_> = values.iter().chain(&first).chain(&second).collect();
+            Matrix::materialize_many(&read);
+            if read.iter().any(|m| !m.valid())
+                || second.iter().any(|m| m.values().iter().any(|&v| v < 0.))
+            {
+                return Err("non-finite Adam update".into());
+            }
+        } else {
+            for i in 0..values.len() {
+                let weights = values[i].values_mut();
+                let first = first[i].values_mut();
+                let second = second[i].values_mut();
+                for (j, &grad) in gradients[i].values().iter().enumerate() {
+                    let g = grad * scale;
+                    let m = beta1 * first[j] + (1. - beta1) * g;
+                    let v = beta2 * second[j] + (1. - beta2) * g * g;
+                    let weight =
+                        weights[j] - self.learning_rate * (m / bias1) / ((v / bias2).sqrt() + 1e-8);
+                    if !weight.is_finite() || !m.is_finite() || !v.is_finite() {
+                        return Err("non-finite Adam update".into());
+                    }
+                    first[j] = m;
+                    second[j] = v;
+                    weights[j] = weight;
                 }
-                first[i].values_mut()[j] = m;
-                second[i].values_mut()[j] = v;
-                values[i].values_mut()[j] = weight;
             }
         }
         for (p, value) in model.parameters_mut().iter_mut().zip(values) {
@@ -131,15 +167,51 @@ fn labels(e: &EncodedExample) -> usize {
     e.target.iter().skip(1).filter(|&&id| id != PAD_ID).count()
 }
 pub fn mean_loss(model: &Transformer, examples: &[EncodedExample]) -> Result<f32, String> {
+    mean_loss_with_progress(model, examples, |_, _| {})
+}
+
+/// Same evaluation math; reports completed examples and token-weighted running loss.
+pub fn mean_loss_with_progress(
+    model: &Transformer,
+    examples: &[EncodedExample],
+    mut progress: impl FnMut(usize, Option<f32>),
+) -> Result<f32, String> {
     if examples.is_empty() {
         return Err("empty evaluation set".into());
     }
     let mut sum = 0.;
     let mut tokens = 0;
-    for e in examples {
-        let n = labels(e);
-        sum += model.loss(&e.source, &e.target)? as f64 * n as f64;
-        tokens += n;
+    if gpu_active() {
+        for (chunk_index, chunk) in examples.chunks(8).enumerate() {
+            let losses = chunk
+                .iter()
+                .map(|e| model.loss_matrix(&e.source, &e.target))
+                .collect::<Result<Vec<_>, _>>()?;
+            Matrix::materialize_many(&losses.iter().collect::<Vec<_>>());
+            for (index, (e, loss)) in chunk.iter().zip(losses).enumerate() {
+                let value = loss[(0, 0)];
+                if !value.is_finite() {
+                    return Err("non-finite loss".into());
+                }
+                let n = labels(e);
+                sum += value as f64 * n as f64;
+                tokens += n;
+                progress(
+                    chunk_index * 8 + index + 1,
+                    (tokens > 0).then(|| (sum / tokens as f64) as f32),
+                );
+            }
+        }
+    } else {
+        for (index, e) in examples.iter().enumerate() {
+            let n = labels(e);
+            sum += model.loss(&e.source, &e.target)? as f64 * n as f64;
+            tokens += n;
+            progress(
+                index + 1,
+                (tokens > 0).then(|| (sum / tokens as f64) as f32),
+            );
+        }
     }
     if tokens == 0 {
         return Err("no target labels".into());
@@ -156,6 +228,27 @@ pub fn train_epoch(
     data: &[EncodedExample],
     batch_size: usize,
     seed: u64,
+) -> Result<EpochStats, String> {
+    train_epoch_with_progress(model, adam, data, batch_size, seed, |_| {})
+}
+
+/// Emitted only after a successful optimizer update.
+#[derive(Clone, Copy, Debug)]
+pub struct BatchProgress {
+    pub completed_batches: usize,
+    pub epoch_tokens: usize,
+    pub optimizer_steps: u64,
+    pub batch_loss: f32,
+    pub mean_loss: f32,
+}
+
+pub fn train_epoch_with_progress(
+    model: &mut Transformer,
+    adam: &mut Adam,
+    data: &[EncodedExample],
+    batch_size: usize,
+    seed: u64,
+    mut progress: impl FnMut(BatchProgress),
 ) -> Result<EpochStats, String> {
     if data.is_empty() || batch_size == 0 {
         return Err("empty training set or batch size".into());
@@ -176,11 +269,21 @@ pub fn train_epoch(
             .map(|p| Matrix::zeros(p.value.rows(), p.value.cols()))
             .collect();
         let mut n_batch = 0;
+        let mut batch_sum = 0.0_f64;
+        let mut pending_losses = Vec::new();
         for &index in batch {
             let e = &data[index];
             let n = labels(e);
-            let (loss, grads) = model.loss_and_gradients(&e.source, &e.target)?;
-            sum += loss as f64 * n as f64;
+            let grads = if gpu_active() {
+                let (loss, grads) = model.loss_gradient_matrices(&e.source, &e.target)?;
+                pending_losses.push((loss, n));
+                grads
+            } else {
+                let (loss, grads) = model.loss_and_gradients(&e.source, &e.target)?;
+                sum += loss as f64 * n as f64;
+                batch_sum += loss as f64 * n as f64;
+                grads
+            };
             tokens += n;
             n_batch += n;
             for (total, g) in gradient.iter_mut().zip(grads) {
@@ -193,8 +296,31 @@ pub fn train_epoch(
         for g in &mut gradient {
             *g = g.scale(1. / n_batch as f32);
         }
+        if !pending_losses.is_empty() {
+            let read: Vec<_> = pending_losses
+                .iter()
+                .map(|(m, _)| m)
+                .chain(gradient.iter())
+                .collect();
+            Matrix::materialize_many(&read);
+            for (loss, n) in pending_losses {
+                let loss = loss[(0, 0)];
+                if !loss.is_finite() {
+                    return Err("non-finite loss".into());
+                }
+                sum += loss as f64 * n as f64;
+                batch_sum += loss as f64 * n as f64;
+            }
+        }
         adam.update(model, &gradient)?;
         updates += 1;
+        progress(BatchProgress {
+            completed_batches: updates,
+            epoch_tokens: tokens,
+            optimizer_steps: adam.steps(),
+            batch_loss: (batch_sum / n_batch as f64) as f32,
+            mean_loss: (sum / tokens as f64) as f32,
+        });
     }
     Ok(EpochStats {
         mean_loss: (sum / tokens as f64) as f32,
@@ -245,7 +371,7 @@ pub fn save_checkpoint(
     check_dimensions(input, output, model)?;
     adam.validate(model)?;
     let payload = Checkpoint {
-        format: 1,
+        format: CHECKPOINT_FORMAT,
         tree_version: VERSION,
         schema: Tree::schema().as_value().clone(),
         output_tokens: output.tokens().to_vec(),
@@ -271,7 +397,7 @@ pub fn load_checkpoint(path: &Path) -> Result<Restored, String> {
     let payload: Checkpoint =
         serde_json::from_reader(BufReader::new(file)).map_err(|e| e.to_string())?;
     let output = TreeTokenizer::new()?;
-    if payload.format != 1
+    if payload.format != CHECKPOINT_FORMAT
         || payload.tree_version != VERSION
         || payload.schema != *Tree::schema().as_value()
         || payload.output_tokens != output.tokens()
@@ -291,4 +417,62 @@ pub fn load_checkpoint(path: &Path) -> Result<Restored, String> {
         optimizer: payload.optimizer,
         completed_epochs: payload.completed_epochs,
     })
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+    use crate::{
+        duel_ai::effect_parser::{
+            model::Config,
+            vocabulary::{BOS_ID, EOS_ID},
+        },
+        duel_effect::CardId,
+    };
+
+    #[test]
+    fn callbacks_observe_updates_without_changing_training_or_evaluation() {
+        let samples = [
+            EncodedExample {
+                card: CardId(1),
+                source: vec![BOS_ID, 4, EOS_ID],
+                target: vec![BOS_ID, 5, EOS_ID, PAD_ID],
+            },
+            EncodedExample {
+                card: CardId(2),
+                source: vec![BOS_ID, 5, EOS_ID],
+                target: vec![BOS_ID, 6, 7, EOS_ID],
+            },
+        ];
+        let mut a = Transformer::new(Config::tiny(16, 20), 42).unwrap();
+        let mut b = Transformer::new(Config::tiny(16, 20), 42).unwrap();
+        let mut adam_a = Adam::new(&a, 0.001, 1.0).unwrap();
+        let mut adam_b = Adam::new(&b, 0.001, 1.0).unwrap();
+        let baseline = train_epoch(&mut a, &mut adam_a, &samples, 1, 9).unwrap();
+        let mut events = Vec::new();
+        let observed =
+            train_epoch_with_progress(&mut b, &mut adam_b, &samples, 1, 9, |p| events.push(p))
+                .unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].optimizer_steps, 1);
+        assert_eq!(events[1].optimizer_steps, 2);
+        assert_eq!(events[1].epoch_tokens, 5);
+        assert_eq!(events[1].mean_loss, observed.mean_loss);
+        assert_eq!(baseline.mean_loss, observed.mean_loss);
+        assert_eq!(
+            serde_json::to_vec(&a.state()).unwrap(),
+            serde_json::to_vec(&b.state()).unwrap()
+        );
+        assert_eq!(
+            serde_json::to_vec(&adam_a).unwrap(),
+            serde_json::to_vec(&adam_b).unwrap()
+        );
+        let mut validation = Vec::new();
+        let loss =
+            mean_loss_with_progress(&b, &samples, |done, loss| validation.push((done, loss)))
+                .unwrap();
+        assert_eq!(validation.len(), 2);
+        assert_eq!(validation[1], (2, Some(loss)));
+        assert_eq!(loss, mean_loss(&a, &samples).unwrap());
+    }
 }

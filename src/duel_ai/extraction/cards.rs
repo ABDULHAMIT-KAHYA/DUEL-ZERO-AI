@@ -1,4 +1,5 @@
 use super::Result;
+use crate::duel_ai::monitor;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -32,7 +33,10 @@ pub(crate) fn json_paths(dir: &Path) -> Result<Vec<PathBuf>> {
 }
 pub fn load_cards(dir: &Path) -> Result<CardsDb> {
     let mut result = BTreeMap::new();
-    for path in json_paths(dir)? {
+    monitor::stage("List card JSON files", None);
+    let paths = json_paths(dir)?;
+    monitor::stage("Load card JSON files", Some(paths.len()));
+    for (i, path) in paths.into_iter().enumerate() {
         let value: Value = serde_json::from_slice(&fs::read(&path)?)?;
         let id = value["id"]
             .as_u64()
@@ -78,6 +82,7 @@ pub fn load_cards(dir: &Path) -> Result<CardsDb> {
         if result.insert(id, card).is_some() {
             return Err(format!("duplicate card {id}").into());
         }
+        monitor::advance(i + 1);
     }
     if result.is_empty() {
         return Err("empty card catalogue".into());
